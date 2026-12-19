@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>Fermentation Tracker — Salamoia, SHU & Lotti</title>
+<style>
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-2: #eceff3;
+  --fg: #171a20;
+  --muted: #5d6672;
+  --border: #d9e0e7;
+  --accent: #c2410c;
+  --accent-soft: #fff1e8;
+  --accent-fg: #ffffff;
+  --ok: #15803d;
+  --ok-soft: #e7f6ec;
+  --info: #1d4ed8;
+  --info-soft: #e8effd;
+  --warn: #b45309;
+  --warn-soft: #fdf3e3;
+  --danger: #b91c1c;
+  --danger-soft: #fdecec;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(16, 24, 40, .08);
+}
+html[data-theme="dark"] {
+  --bg: #0f1419;
+  --surface: #171e26;
+  --surface-2: #202a35;
+  --fg: #e8edf2;
+  --muted: #98a4b1;
+  --border: #2b3643;
+  --accent: #fb923c;
+  --accent-soft: #33231a;
+  --accent-fg: #1c1207;
+  --ok: #4ade80;
+  --ok-soft: #14281b;
+  --info: #93b4fd;
+  --info-soft: #16233c;
+  --warn: #fbbf24;
+  --warn-soft: #2c2412;
+  --danger: #f87171;
+  --danger-soft: #33191a;
+  --shadow: 0 1px 3px rgba(0, 0, 0, .4);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    --bg: #0f1419;
+    --surface: #171e26;
+    --surface-2: #202a35;
+    --fg: #e8edf2;
+    --muted: #98a4b1;
+    --border: #2b3643;
+    --accent: #fb923c;
+    --accent-soft: #33231a;
+    --accent-fg: #1c1207;
+    --ok: #4ade80;
+    --ok-soft: #14281b;
+    --info: #93b4fd;
+    --info-soft: #16233c;
+    --warn: #fbbf24;
+    --warn-soft: #2c2412;
+    --danger: #f87171;
+    --danger-soft: #33191a;
+    --shadow: 0 1px 3px rgba(0, 0, 0, .4);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.5;
+}
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.header-inner {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.header-inner h1 { font-size: 1.15rem; margin: 0; }
+#themeToggle {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--fg);
+  border-radius: 999px;
+  width: 40px;
+  height: 40px;
+  font-size: 1.1rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.tabs {
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  padding: 0 8px;
+  gap: 4px;
+  overflow-x: auto;
+}
+.tab {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 12px;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  white-space: nowrap;
+}
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.count-badge {
+  display: inline-block;
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 0 7px;
+  font-size: .75rem;
+  margin-left: 4px;
+}
+main { max-width: 760px; margin: 0 auto; padding: 16px; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+.card h3 { margin: 16px 0 8px; font-size: .95rem; }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+.field .hint { font-size: .78rem; color: var(--muted); margin-top: 3px; }
+.input, input[type="number"], input[type="text"], input[type="date"], select, textarea {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--fg);
+  font: inherit;
+}
+.input:focus, input:focus, select:focus, textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+input:disabled { background: var(--surface-2); color: var(--muted); }
+textarea { resize: vertical; min-height: 70px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.segmented { display: flex; background: var(--surface-2); border-radius: 10px; padding: 4px; gap: 4px; margin-bottom: 14px; }
+.segmented button {
+  flex: 1;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.segmented button.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+.chip {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--fg);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.btn {
+  display: inline-block;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--fg);
+  border-radius: 8px;
+  padding: 9px 14px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.btn-danger { color: var(--danger); }
+.btn-small { padding: 5px 10px; font-size: .85rem; }
+.btn-block { width: 100%; margin-top: 6px; }
+.icon-btn {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  border-radius: 8px;
+  width: 38px;
+  height: 38px;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-size: .95rem;
+}
+.output-box {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+  margin-top: 14px;
+}
+.output-box .label { font-size: .85rem; color: var(--muted); }
+.output-box .value { font-size: 1.9rem; font-weight: 800; color: var(--accent); }
+.error-text { color: var(--danger); font-size: .85rem; margin-top: 8px; min-height: 1.2em; }
+.badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: .75rem;
+  font-weight: 700;
+}
+.badge-neutral { background: var(--surface-2); color: var(--muted); }
+.badge-ok { background: var(--ok-soft); color: var(--ok); }
+.badge-info { background: var(--info-soft); color: var(--info); }
+.badge-warn { background: var(--warn-soft); color: var(--warn); }
+.badge-danger { background: var(--danger-soft); color: var(--danger); }
+.band-0 { background: var(--ok-soft); color: var(--ok); }
+.band-1 { background: var(--warn-soft); color: var(--warn); }
+.band-2 { background: var(--accent-soft); color: var(--accent); }
+.band-3 { background: var(--danger-soft); color: var(--danger); }
+.shu-row { border: 1px solid var(--border); border-radius: 10px; padding: 10px; margin-bottom: 10px; background: var(--surface-2); }
+.shu-row-grid { display: grid; grid-template-columns: 1fr 110px 38px; gap: 8px; }
+.shu-custom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.shu-result { text-align: center; padding: 12px; background: var(--surface-2); border-radius: 10px; margin-top: 12px; }
+.shu-result .shu-value { font-size: 1.5rem; font-weight: 800; }
+input[type="range"] { width: 100%; accent-color: var(--accent); }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.filter-bar .chip.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+#batchSearch { margin-bottom: 12px; }
+.batch-card .batch-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.batch-card h3 { margin: 0; font-size: 1rem; }
+.batch-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.batch-stats { display: flex; flex-wrap: wrap; gap: 12px; font-size: .85rem; color: var(--muted); margin: 6px 0; }
+.batch-notes { font-size: .85rem; color: var(--muted); white-space: pre-wrap; margin: 6px 0; }
+.batch-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+.batch-actions select { width: auto; padding: 6px 8px; font-size: .85rem; }
+.empty-state { text-align: center; color: var(--muted); padding: 24px 12px; }
+.app-footer { max-width: 760px; margin: 0 auto; padding: 8px 16px 24px; display: flex; gap: 8px; justify-content: center; }
+.app-footer .btn { font-size: .8rem; padding: 6px 10px; color: var(--muted); }
+.form-actions { display: flex; gap: 8px; margin-top: 12px; }
+[hidden] { display: none !important; }
+@media (max-width: 420px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .shu-row-grid { grid-template-columns: 1fr 90px 38px; }
+}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <div class="header-inner">
+    <h1>🌶️ Fermentation Tracker</h1>
+    <button id="themeToggle" type="button" title="Cambia tema">🌙</button>
+  </div>
+  <nav class="tabs">
+    <button class="tab active" type="button" data-tab="calcolatore">Calcolatore</button>
+    <button class="tab" type="button" data-tab="salse">Salse &amp; SHU</button>
+    <button class="tab" type="button" data-tab="lotti">I miei Lotti <span class="count-badge" id="lottiCount">0</span></button>
+  </nav>
+</header>
+<main>
+  <section id="tab-calcolatore" class="tab-panel active">
+    <div class="card">
+      <h2>Calcolatore salamoia / mash</h2>
+      <div class="segmented">
+        <button type="button" class="mode-btn active" data-mode="mash">Mash (a secco)</button>
+        <button type="button" class="mode-btn" data-mode="brine">Salamoia (in liquido)</button>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="grossWeight">Peso lordo rilevato (g, opzionale)</label>
+          <input id="grossWeight" type="number" min="0" step="any" inputmode="decimal" placeholder="es. 1200">
+          <div class="hint">Se compilato: netto = lordo − tara</div>
+        </div>
+        <div class="field">
+          <label for="tareWeight">Tara contenitore (g)</label>
+          <input id="tareWeight" type="number" min="0" step="any" inputmode="decimal" placeholder="es. 160">
+          <div class="chips" id="tarePresets"></div>
+          <button type="button" class="btn btn-small" id="editTareBtn" style="margin-top:6px">Modifica preset</button>
+        </div>
+      </div>
+      <div class="card" id="tareEditPanel" hidden style="box-shadow:none">
+        <h3>Preset tara</h3>
+        <div id="tareEditList"></div>
+        <div class="grid-2" style="margin-top:8px">
+          <input id="tareNewPreset" type="number" min="0" step="any" inputmode="decimal" placeholder="Nuova tara (g)">
+          <button type="button" class="btn btn-small" id="addTarePresetBtn">Aggiungi preset</button>
+        </div>
+        <button type="button" class="btn btn-small" id="doneTareEditBtn" style="margin-top:8px">Fine</button>
+      </div>
+      <div class="field">
+        <label for="netWeight">Peso netto ingredienti (g)</label>
+        <input id="netWeight" type="number" min="0" step="any" inputmode="decimal" placeholder="Inserimento diretto">
+        <div class="hint">Calcolato automaticamente se inserisci il peso lordo</div>
+      </div>
+      <div class="field" id="waterGroup" hidden>
+        <label for="waterWeight">Peso acqua (g)</label>
+        <input id="waterWeight" type="number" min="0" step="any" inputmode="decimal" placeholder="es. 500">
+      </div>
+      <div class="field">
+        <label for="saltPercent">Percentuale di sale desiderata (%)</label>
+        <input id="saltPercent" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="es. 2.5">
+        <div class="chips" id="pctQuick">
+          <button type="button" class="chip" data-pct="2">2%</button>
+          <button type="button" class="chip" data-pct="2.5">2.5%</button>
+          <button type="button" class="chip" data-pct="3">3%</button>
+          <button type="button" class="chip" data-pct="3.5">3.5%</button>
+        </div>
+      </div>
+      <div class="error-text" id="calcError"></div>
+      <div class="output-box">
+        <div class="label">Peso netto totale considerato</div>
+        <div class="value" id="outNetTotal">0 g</div>
+        <div class="label" style="margin-top:8px">Sale da aggiungere</div>
+        <div class="value" id="outSaltGrams">0,0 g</div>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="saveBatchBtn">Salva come nuovo lotto</button>
+    </div>
+  </section>
+
+  <section id="tab-salse" class="tab-panel">
+    <div class="card">
+      <h2>Calcolatore piccantezza media (SHU)</h2>
+      <div id="shuRows"></div>
+      <button type="button" class="btn btn-small" id="addIngredientBtn">+ Aggiungi ingrediente</button>
+      <div class="shu-result">
+        <div class="label" style="font-size:.85rem;color:var(--muted)">Massa totale ingredienti</div>
+        <div style="font-weight:700" id="shuTotalWeight">0 g</div>
+        <div class="label" style="font-size:.85rem;color:var(--muted);margin-top:8px">Piccantezza media pesata indicativa</div>
+        <div class="shu-value" id="shuAvg">0 SHU</div>
+        <div style="margin-top:6px"><span class="badge band-0" id="shuBand">Dolce</span></div>
+      </div>
+      <button type="button" class="btn btn-primary btn-block" id="useWeightInCalcBtn">Usa questo peso nel calcolatore sale</button>
+    </div>
+
+    <div class="card">
+      <h2>Helper imbottigliamento salsa</h2>
+      <p style="font-size:.85rem;color:var(--muted);margin-top:0">Post-fermentazione: calcola il liquido acidificante (aceto o succo di agrumi) in base al peso finale desiderato.</p>
+      <div class="field">
+        <label for="sauceWeight">Peso salsa fermentata filtrata (g)</label>
+        <input id="sauceWeight" type="number" min="0" step="any" inputmode="decimal" placeholder="es. 500">
+      </div>
+      <div class="field">
+        <label for="acidPercentNumber">Liquido acidificante (% del peso finale)</label>
+        <input id="acidPercentRange" type="range" min="5" max="30" step="0.5" value="10">
+        <div class="grid-2" style="margin-top:6px">
+          <input id="acidPercentNumber" type="number" min="5" max="30" step="0.5" inputmode="decimal" value="10">
+          <div class="hint" style="align-self:center">Valore tra 5% e 30%</div>
+        </div>
+      </div>
+      <div class="output-box" style="background:var(--surface-2);border-color:var(--border)">
+        <div class="label">Liquido da aggiungere</div>
+        <div class="value" id="acidGrams" style="color:var(--fg)">—</div>
+        <div class="label" style="margin-top:8px">Peso finale stimato</div>
+        <div class="value" id="finalWeight" style="color:var(--fg)">—</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-lotti" class="tab-panel">
+    <div class="card" id="batchFormCard" hidden>
+      <h2 id="batchFormTitle">Nuovo lotto</h2>
+      <form id="batchForm" novalidate>
+        <div class="field">
+          <label for="fName">Nome del lotto *</label>
+          <input id="fName" type="text" placeholder="es. Habanero Red &amp; Chocolate" required>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fStartDate">Data di avvio</label>
+            <input id="fStartDate" type="date">
+          </div>
+          <div class="field">
+            <label for="fStatus">Stato</label>
+            <select id="fStatus">
+              <option value="attivo">Attivo</option>
+              <option value="imbottigliato">Imbottigliato</option>
+              <option value="archiviato">Archiviato</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fMethod">Metodo</label>
+            <select id="fMethod">
+              <option value="mash">Mash</option>
+              <option value="brine">Salamoia</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fClosure">Tipo di chiusura</label>
+            <select id="fClosure">
+              <option value="">—</option>
+              <option value="Airlock a S">Airlock a S</option>
+              <option value="Airlock 3 pezzi">Airlock 3 pezzi</option>
+              <option value="Altro">Altro</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fNetWeight">Peso netto (g)</label>
+            <input id="fNetWeight" type="number" min="0" step="any" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="fSaltPercent">% sale</label>
+            <input id="fSaltPercent" type="number" min="0" max="100" step="any" inputmode="decimal">
+          </div>
+        </div>
+        <div class="field">
+          <label for="fSaltGrams">Grammi di sale usati</label>
+          <input id="fSaltGrams" type="number" min="0" step="any" inputmode="decimal">
+        </div>
+        <h3>Salsa piccante (opzionale)</h3>
+        <div class="grid-2">
+          <div class="field">
+            <label for="fShu">SHU stimati</label>
+            <input id="fShu" type="number" min="0" step="any" inputmode="numeric" placeholder="es. 250000">
+          </div>
+          <div class="field">
+            <label for="fPh">pH misurato (0–14)</label>
+            <input id="fPh" type="number" min="0" max="14" step="0.01" inputmode="decimal" placeholder="es. 3.8">
+            <div class="error-text" id="fPhWarning"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="fBottlingDate">Data imbottigliamento</label>
+          <input id="fBottlingDate" type="date">
+        </div>
+        <div class="field">
+          <label for="fNotes">Note</label>
+          <textarea id="fNotes" placeholder="Temperatura cantina/ambiente, ingredienti extra (aglio, carota, arancia)…"></textarea>
+        </div>
+        <div class="error-text" id="fError"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Salva lotto</button>
+          <button type="button" class="btn" id="cancelBatchEditBtn">Annulla</button>
+        </div>
+      </form>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-block" id="newBatchBtn" style="margin-bottom:16px">+ Nuovo lotto</button>
+    <div class="filter-bar" id="statusFilters">
+      <button type="button" class="chip active" data-filter="tutti">Tutti</button>
+      <button type="button" class="chip" data-filter="attivo">Attivi</button>
+      <button type="button" class="chip" data-filter="imbottigliato">Imbottigliati</button>
+      <button type="button" class="chip" data-filter="archiviato">Archiviati</button>
+    </div>
+    <input id="batchSearch" type="text" placeholder="Cerca lotti per nome…" class="input">
+    <div id="batchesList"></div>
+    <div class="empty-state card" id="batchesEmpty" hidden>
+      Nessun lotto trovato. Creane uno dal Calcolatore o con “Nuovo lotto”.
+    </div>
+  </section>
+</main>
+<footer class="app-footer">
+  <button type="button" class="btn" id="exportBtn">Esporta backup (JSON)</button>
+  <button type="button" class="btn" id="importBtn">Importa backup (JSON)</button>
+  <input type="file" id="importFile" accept="application/json,.json" hidden>
+</footer>
+<script>
+'use strict';
+const LS = {
+  batches: 'fermentationTracker.batches',
+  tare: 'fermentationTracker.tarePresets',
+  customs: 'fermentationTracker.customIngredients',
+  theme: 'fermentationTracker.theme'
+};
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+function load(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+let batches = load(LS.batches, []);
+let tarePresets = load(LS.tare, [160]);
+let customIngredients = load(LS.customs, []);
+if (!Array.isArray(batches)) batches = [];
+if (!Array.isArray(tarePresets) || tarePresets.length === 0) tarePresets = [160];
+if (!Array.isArray(customIngredients)) customIngredients = [];
+function persistBatches() { save(LS.batches, batches); }
+function persistTare() { save(LS.tare, tarePresets); }
+function persistCustoms() { save(LS.customs, customIngredients); }
+function num(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+function round1(n) { return Math.round(n * 10) / 10; }
+function fmt(n, dec = 1) {
+  return n.toLocaleString('it-IT', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function todayISO() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function daysSince(iso) {
+  if (!iso) return null;
+  const parts = iso.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(isNaN)) return null;
+  const [y, m, d] = parts;
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const start = new Date(y, m - 1, d);
+  if (start.getFullYear() !== y || start.getMonth() !== m - 1 || start.getDate() !== d) return null;
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.max(0, Math.round((today - start) / 86400000));
+}
+function uid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'id-' + Date.now() + '-' + Math.random().toString(36).slice(2);
+}
+
+const themeBtn = $('#themeToggle');
+function effectiveTheme() {
+  const s = localStorage.getItem(LS.theme);
+  if (s === 'light' || s === 'dark') return s;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+function applyThemeButton() {
+  const t = effectiveTheme();
+  themeBtn.textContent = t === 'dark' ? '☀️' : '🌙';
+  themeBtn.title = t === 'dark' ? 'Passa al tema chiaro' : 'Passa al tema scuro';
+}
+if (localStorage.getItem(LS.theme)) document.documentElement.dataset.theme = localStorage.getItem(LS.theme);
+themeBtn.addEventListener('click', () => {
+  const next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+  localStorage.setItem(LS.theme, next);
+  document.documentElement.dataset.theme = next;
+  applyThemeButton();
+});
+applyThemeButton();
+
+function switchTab(name) {
+  $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  $$('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  window.scrollTo({ top: 0 });
+}
+$$('.tab').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+const calcEls = {
+  gross: $('#grossWeight'),
+  tare: $('#tareWeight'),
+  net: $('#netWeight'),
+  water: $('#waterWeight'),
+  pct: $('#saltPercent')
+};
+let calcMode = 'mash';
+let calcState = { total: 0, salt: 0, pct: 0, error: '' };
+function computeCalc() {
+  const hasGross = num(calcEls.gross.value) !== null;
+  calcEls.net.disabled = hasGross;
+  const tare = num(calcEls.tare.value) ?? 0;
+  let net = null;
+  let error = '';
+  if (hasGross) {
+    const g = num(calcEls.gross.value);
+    net = g - tare;
+    if (net < 0) {
+      error = 'La tara è maggiore del peso lordo: il peso netto non può essere negativo.';
+      net = null;
+    } else {
+      calcEls.net.value = String(round1(net));
+    }
+  } else {
+    net = num(calcEls.net.value);
+  }
+  const water = calcMode === 'brine' ? (num(calcEls.water.value) ?? 0) : 0;
+  const pct = num(calcEls.pct.value) ?? 0;
+  const total = (net ?? 0) + water;
+  const salt = total * pct / 100;
+  calcState = { total, salt, pct, error };
+  $('#outNetTotal').textContent = error ? '—' : fmt(round1(total), 1) + ' g';
+  $('#outSaltGrams').textContent = error ? '—' : fmt(round1(salt), 1) + ' g';
+  $('#calcError').textContent = error;
+  $$('#tarePresets .chip').forEach(c => c.classList.toggle('active', Number(c.dataset.value) === tare));
+  $$('#pctQuick .chip').forEach(c => c.classList.toggle('active', Number(c.dataset.pct) === pct));
+}
+$$('.mode-btn').forEach(btn => btn.addEventListener('click', () => {
+  calcMode = btn.dataset.mode;
+  $$('.mode-btn').forEach(b => b.classList.toggle('active', b === btn));
+  $('#waterGroup').hidden = calcMode !== 'brine';
+  computeCalc();
+}));
+[calcEls.gross, calcEls.tare, calcEls.net, calcEls.water, calcEls.pct].forEach(el => {
+  el.addEventListener('input', computeCalc);
+});
+$$('#pctQuick .chip').forEach(chip => chip.addEventListener('click', () => {
+  calcEls.pct.value = chip.dataset.pct;
+  computeCalc();
+}));
+
+function renderTarePresets() {
+  const box = $('#tarePresets');
+  box.innerHTML = '';
+  tarePresets.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.dataset.value = String(p);
+    b.textContent = fmt(p, 0) + ' g';
+    b.addEventListener('click', () => {
+      calcEls.tare.value = String(p);
+      computeCalc();
+    });
+    box.appendChild(b);
+  });
+  renderTareEditList();
+  computeCalc();
+}
+function renderTareEditList() {
+  const list = $('#tareEditList');
+  list.innerHTML = '';
+  tarePresets.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'grid-2';
+    row.style.marginBottom = '6px';
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.min = '0';
+    input.step = 'any';
+    input.value = String(p);
+    input.addEventListener('change', () => {
+      const v = num(input.value);
+      if (v !== null && v >= 0) {
+        tarePresets[i] = v;
+        persistTare();
+        renderTarePresets();
+      } else {
+        input.value = String(p);
+      }
+    });
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'btn btn-small btn-danger';
+    del.textContent = 'Rimuovi';
+    del.addEventListener('click', () => {
+      if (tarePresets.length <= 1) { alert('Deve rimanere almeno un preset.'); return; }
+      tarePresets.splice(i, 1);
+      persistTare();
+      renderTarePresets();
+    });
+    row.appendChild(input);
+    row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+$('#editTareBtn').addEventListener('click', () => { $('#tareEditPanel').hidden = false; });
+$('#doneTareEditBtn').addEventListener('click', () => { $('#tareEditPanel').hidden = true; });
+$('#addTarePresetBtn').addEventListener('click', () => {
+  const v = num($('#tareNewPreset').value);
+  if (v === null || v < 0) { alert('Inserisci un peso valido per il preset.'); return; }
+  tarePresets.push(v);
+  persistTare();
+  $('#tareNewPreset').value = '';
+  renderTarePresets();
+});
+
+const SHU_PRESETS = [
+  { name: 'Carolina Reaper', shu: 1600000 },
+  { name: 'Trinidad Scorpion', shu: 1200000 },
+  { name: 'Habanero Red/Chocolate', shu: 250000 },
+  { name: 'Cayenna', shu: 40000 },
+  { name: 'Diavolicchio / Calabrese', shu: 30000 },
+  { name: 'Verdura/Frutta base', shu: 0 }
+];
+let lastSHU = { totalW: 0, avg: 0 };
+function resolveVariety(name) {
+  const p = SHU_PRESETS.find(v => v.name === name);
+  if (p) return p.shu;
+  const c = customIngredients.find(v => v.name === name);
+  return c ? c.shu : null;
+}
+function fillVarietySelect(sel, current) {
+  sel.innerHTML = '';
+  sel.add(new Option('Seleziona varietà…', ''));
+  const og = document.createElement('optgroup');
+  og.label = 'Preset';
+  SHU_PRESETS.forEach(v => og.add(new Option(v.name + ' (~' + fmt(v.shu, 0) + ' SHU)', v.name)));
+  sel.add(og);
+  if (customIngredients.length) {
+    const og2 = document.createElement('optgroup');
+    og2.label = 'I miei';
+    customIngredients.forEach(v => og2.add(new Option(v.name + ' (~' + fmt(v.shu, 0) + ' SHU)', v.name)));
+    sel.add(og2);
+  }
+  sel.add(new Option('✏️ Personalizzato…', '__custom__'));
+  const values = Array.from(sel.options).map(o => o.value);
+  sel.value = current && values.includes(current) ? current : '';
+}
+function refreshVarietySelects() {
+  $$('.shu-row').forEach(row => {
+    const sel = $('.shu-variety', row);
+    fillVarietySelect(sel, sel.value);
+    toggleCustomFields(row);
+  });
+}
+function toggleCustomFields(row) {
+  const isCustom = $('.shu-variety', row).value === '__custom__';
+  $('.shu-custom-grid', row).hidden = !isCustom;
+}
+function saveCustomFromRow(row) {
+  const name = $('.shu-custom-name', row).value.trim();
+  const shu = num($('.shu-custom-shu', row).value);
+  if (!name || shu === null || shu < 0) return;
+  const existing = customIngredients.find(c => c.name.toLowerCase() === name.toLowerCase());
+  if (existing) { existing.name = name; existing.shu = shu; }
+  else customIngredients.push({ name, shu });
+  persistCustoms();
+  refreshVarietySelects();
+}
+function addShuRow() {
+  const row = document.createElement('div');
+  row.className = 'shu-row';
+  row.innerHTML =
+    '<div class="shu-row-grid">' +
+    '<select class="shu-variety input"></select>' +
+    '<input class="shu-weight input" type="number" min="0" step="any" inputmode="decimal" placeholder="Peso (g)">' +
+    '<button type="button" class="icon-btn shu-remove" title="Rimuovi ingrediente">✕</button>' +
+    '</div>' +
+    '<div class="shu-custom-grid" hidden>' +
+    '<input class="shu-custom-name input" type="text" placeholder="Nome varietà personalizzata">' +
+    '<input class="shu-custom-shu input" type="number" min="0" step="any" inputmode="numeric" placeholder="SHU medio">' +
+    '</div>';
+  $('#shuRows').appendChild(row);
+  const sel = $('.shu-variety', row);
+  fillVarietySelect(sel, '');
+  sel.addEventListener('change', () => { toggleCustomFields(row); computeSHU(); });
+  $('.shu-weight', row).addEventListener('input', computeSHU);
+  $('.shu-remove', row).addEventListener('click', () => { row.remove(); computeSHU(); });
+  $('.shu-custom-name', row).addEventListener('change', () => saveCustomFromRow(row));
+  $('.shu-custom-shu', row).addEventListener('change', () => saveCustomFromRow(row));
+  computeSHU();
+}
+function shuBand(shu) {
+  if (shu < 1000) return { label: 'Dolce', cls: 'band-0' };
+  if (shu < 25000) return { label: 'Medio', cls: 'band-1' };
+  if (shu <= 350000) return { label: 'Piccante', cls: 'band-2' };
+  return { label: 'Estremo', cls: 'band-3' };
+}
+function computeSHU() {
+  let totalW = 0;
+  let weighted = 0;
+  $$('.shu-row').forEach(row => {
+    const sel = $('.shu-variety', row);
+    const w = num($('.shu-weight', row).value) ?? 0;
+    let shu = null;
+    if (sel.value === '__custom__') shu = num($('.shu-custom-shu', row).value);
+    else if (sel.value) shu = resolveVariety(sel.value);
+    if (w > 0 && shu !== null && shu >= 0) {
+      totalW += w;
+      weighted += shu * w;
+    }
+  });
+  const avg = totalW > 0 ? weighted / totalW : 0;
+  lastSHU = { totalW, avg };
+  $('#shuTotalWeight').textContent = fmt(round1(totalW), 1) + ' g';
+  $('#shuAvg').textContent = fmt(Math.round(avg), 0) + ' SHU';
+  const band = shuBand(avg);
+  const badge = $('#shuBand');
+  badge.textContent = band.label;
+  badge.className = 'badge ' + band.cls;
+}
+$('#addIngredientBtn').addEventListener('click', addShuRow);
+$('#useWeightInCalcBtn').addEventListener('click', () => {
+  if (lastSHU.totalW <= 0) { alert('Aggiungi almeno un ingrediente con peso valido.'); return; }
+  calcEls.gross.value = '';
+  calcEls.net.disabled = false;
+  calcEls.net.value = String(round1(lastSHU.totalW));
+  switchTab('calcolatore');
+  computeCalc();
+});
+
+const sauceWeight = $('#sauceWeight');
+const acidRange = $('#acidPercentRange');
+const acidNumber = $('#acidPercentNumber');
+function computeBottling() {
+  const w = num(sauceWeight.value);
+  const p = num(acidNumber.value);
+  if (w === null || p === null || w <= 0 || p <= 0 || p >= 100) {
+    $('#acidGrams').textContent = '—';
+    $('#finalWeight').textContent = '—';
+    return;
+  }
+  const final = w / (1 - p / 100);
+  const added = final - w;
+  $('#acidGrams').textContent = fmt(round1(added), 1) + ' g';
+  $('#finalWeight').textContent = fmt(round1(final), 1) + ' g';
+}
+sauceWeight.addEventListener('input', computeBottling);
+acidRange.addEventListener('input', () => { acidNumber.value = acidRange.value; computeBottling(); });
+acidNumber.addEventListener('input', () => {
+  const p = num(acidNumber.value);
+  if (p !== null && p >= 5 && p <= 30) acidRange.value = String(p);
+  computeBottling();
+});
+
+const STATUS_LABELS = { attivo: 'Attivo', imbottigliato: 'Imbottigliato', archiviato: 'Archiviato' };
+const METHOD_LABELS = { mash: 'Mash', brine: 'Salamoia' };
+let statusFilter = 'tutti';
+let searchTerm = '';
+let editingId = null;
+
+function batchCard(b) {
+  const card = document.createElement('div');
+  card.className = 'card batch-card';
+  const days = daysSince(b.startDate);
+  const daysLabel = days === null ? '' : days === 0 ? 'Avviato oggi' : days === 1 ? '1 giorno di fermentazione' : days + ' giorni di fermentazione';
+  const phWarn = b.ph !== null && b.ph !== undefined && b.ph !== '' && Number(b.ph) >= 4.0;
+  let stats = '';
+  if (b.saltPercent !== '' && b.saltPercent !== null && b.saltPercent !== undefined) stats += '<span>Sale: <strong>' + esc(b.saltPercent) + '%</strong></span>';
+  if (b.saltGrams !== '' && b.saltGrams !== null && b.saltGrams !== undefined) stats += '<span>' + esc(b.saltGrams) + ' g di sale</span>';
+  if (b.netWeight !== '' && b.netWeight !== null && b.netWeight !== undefined) stats += '<span>Peso: <strong>' + esc(b.netWeight) + ' g</strong></span>';
+  if (b.shu !== '' && b.shu !== null && b.shu !== undefined) {
+    const band = shuBand(Number(b.shu));
+    stats += '<span>SHU ~<strong>' + fmt(Number(b.shu), 0) + '</strong> <span class="badge ' + band.cls + '">' + band.label + '</span></span>';
+  }
+  if (b.ph !== '' && b.ph !== null && b.ph !== undefined) {
+    stats += '<span>pH: <strong class="' + (phWarn ? 'error-text' : '') + '" style="display:inline">' + esc(b.ph) + '</strong>' + (phWarn ? ' <span class="badge badge-danger">⚠ pH ≥ 4.0</span>' : '') + '</span>';
+  }
+  card.innerHTML =
+    '<div class="batch-head">' +
+      '<h3>' + esc(b.name) + '</h3>' +
+      '<span class="badge ' + (b.status === 'attivo' ? 'badge-ok' : b.status === 'imbottigliato' ? 'badge-info' : 'badge-neutral') + '">' + (STATUS_LABELS[b.status] || b.status) + '</span>' +
+    '</div>' +
+    '<div class="batch-meta">' +
+      '<span class="badge badge-neutral">' + (METHOD_LABELS[b.method] || b.method) + '</span>' +
+      (b.closure ? '<span class="badge badge-neutral">' + esc(b.closure) + '</span>' : '') +
+      (daysLabel ? '<span class="badge badge-neutral">' + daysLabel + '</span>' : '') +
+    '</div>' +
+    (stats ? '<div class="batch-stats">' + stats + '</div>' : '') +
+    (b.bottlingDate ? '<div class="batch-stats"><span>Imbottigliato il ' + esc(b.bottlingDate.split('-').reverse().join('/')) + '</span></div>' : '') +
+    (b.notes ? '<p class="batch-notes">' + esc(b.notes) + '</p>' : '') +
+    '<div class="batch-actions">' +
+      '<select class="status-select" title="Cambia stato">' +
+        '<option value="attivo"' + (b.status === 'attivo' ? ' selected' : '') + '>Attivo</option>' +
+        '<option value="imbottigliato"' + (b.status === 'imbottigliato' ? ' selected' : '') + '>Imbottigliato</option>' +
+        '<option value="archiviato"' + (b.status === 'archiviato' ? ' selected' : '') + '>Archiviato</option>' +
+      '</select>' +
+      '<button type="button" class="btn btn-small edit-btn">Modifica</button>' +
+      '<button type="button" class="btn btn-small btn-danger delete-btn">Elimina</button>' +
+    '</div>';
+  $('.status-select', card).addEventListener('change', ev => {
+    b.status = ev.target.value;
+    if (b.status === 'imbottigliato' && !b.bottlingDate) b.bottlingDate = todayISO();
+    b.updatedAt = new Date().toISOString();
+    persistBatches();
+    renderBatches();
+  });
+  $('.edit-btn', card).addEventListener('click', () => openBatchForm(b));
+  $('.delete-btn', card).addEventListener('click', () => {
+    if (confirm('Eliminare il lotto “' + b.name + '”? L\'operazione non può essere annullata.')) {
+      batches = batches.filter(x => x.id !== b.id);
+      persistBatches();
+      renderBatches();
+    }
+  });
+  return card;
+}
+function renderBatches() {
+  const list = $('#batchesList');
+  list.innerHTML = '';
+  const term = searchTerm.trim().toLowerCase();
+  const filtered = batches
+    .filter(b => statusFilter === 'tutti' || b.status === statusFilter)
+    .filter(b => !term || String(b.name).toLowerCase().includes(term))
+    .slice()
+    .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  filtered.forEach(b => list.appendChild(batchCard(b)));
+  $('#batchesEmpty').hidden = filtered.length > 0;
+  $('#batchesEmpty').textContent = batches.length === 0
+    ? 'Nessun lotto. Creane uno dal Calcolatore o con “Nuovo lotto”.'
+    : 'Nessun lotto corrisponde ai filtri.';
+  $('#lottiCount').textContent = String(batches.length);
+}
+$$('#statusFilters .chip').forEach(chip => chip.addEventListener('click', () => {
+  statusFilter = chip.dataset.filter;
+  $$('#statusFilters .chip').forEach(c => c.classList.toggle('active', c === chip));
+  renderBatches();
+}));
+$('#batchSearch').addEventListener('input', ev => { searchTerm = ev.target.value; renderBatches(); });
+
+function openBatchForm(prefill = {}) {
+  editingId = prefill.id ?? null;
+  $('#batchFormTitle').textContent = editingId ? 'Modifica lotto' : 'Nuovo lotto';
+  $('#fName').value = prefill.name ?? '';
+  $('#fStartDate').value = prefill.startDate ?? todayISO();
+  $('#fStatus').value = prefill.status ?? 'attivo';
+  $('#fMethod').value = prefill.method ?? 'mash';
+  $('#fClosure').value = prefill.closure ?? '';
+  $('#fNetWeight').value = prefill.netWeight ?? '';
+  $('#fSaltPercent').value = prefill.saltPercent ?? '';
+  $('#fSaltGrams').value = prefill.saltGrams ?? '';
+  $('#fShu').value = prefill.shu ?? '';
+  $('#fPh').value = prefill.ph ?? '';
+  $('#fBottlingDate').value = prefill.bottlingDate ?? '';
+  $('#fNotes').value = prefill.notes ?? '';
+  $('#fError').textContent = '';
+  updatePhWarning();
+  $('#batchFormCard').hidden = false;
+  $('#batchFormCard').scrollIntoView({ behavior: 'smooth' });
+}
+function updatePhWarning() {
+  const ph = num($('#fPh').value);
+  const warn = $('#fPhWarning');
+  if (ph === null) { warn.textContent = ''; warn.style.color = 'var(--muted)'; return; }
+  if (ph < 0 || ph > 14) {
+    warn.textContent = 'Il pH deve essere compreso tra 0 e 14.';
+    warn.style.color = 'var(--danger)';
+  } else if (ph >= 4.0) {
+    warn.textContent = '⚠ pH ≥ 4.0: valore non sicuro per una fermentazione acidificata. Verificare acidificazione.';
+    warn.style.color = 'var(--danger)';
+  } else {
+    warn.textContent = '';
+  }
+}
+$('#fPh').addEventListener('input', updatePhWarning);
+$('#newBatchBtn').addEventListener('click', () => openBatchForm());
+$('#cancelBatchEditBtn').addEventListener('click', () => { $('#batchFormCard').hidden = true; editingId = null; });
+$('#saveBatchBtn').addEventListener('click', () => {
+  if (calcState.error) return;
+  openBatchForm({
+    method: calcMode,
+    netWeight: round1(calcState.total),
+    saltPercent: calcState.pct,
+    saltGrams: round1(calcState.salt),
+    shu: lastSHU.avg > 0 ? Math.round(lastSHU.avg) : ''
+  });
+  switchTab('lotti');
+});
+$('#batchForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const errorBox = $('#fError');
+  const name = $('#fName').value.trim();
+  if (!name) { errorBox.textContent = 'Inserisci un nome per il lotto.'; return; }
+  const phRaw = $('#fPh').value;
+  const ph = num(phRaw);
+  if (phRaw !== '' && (ph === null || ph < 0 || ph > 14)) {
+    errorBox.textContent = 'Il pH deve essere un numero compreso tra 0 e 14.';
+    return;
+  }
+  const positiveFields = ['#fNetWeight', '#fSaltPercent', '#fSaltGrams', '#fShu'];
+  for (const sel of positiveFields) {
+    const v = num($(sel).value);
+    if ($(sel).value !== '' && (v === null || v < 0)) {
+      errorBox.textContent = 'I valori numerici non possono essere negativi.';
+      return;
+    }
+  }
+  errorBox.textContent = '';
+  const data = {
+    name,
+    startDate: $('#fStartDate').value || todayISO(),
+    status: $('#fStatus').value,
+    method: $('#fMethod').value,
+    closure: $('#fClosure').value,
+    netWeight: num($('#fNetWeight').value),
+    saltPercent: num($('#fSaltPercent').value),
+    saltGrams: num($('#fSaltGrams').value),
+    shu: num($('#fShu').value),
+    ph: ph,
+    bottlingDate: $('#fBottlingDate').value || '',
+    notes: $('#fNotes').value,
+    updatedAt: new Date().toISOString()
+  };
+  if (editingId) {
+    const b = batches.find(x => x.id === editingId);
+    if (b) Object.assign(b, data);
+  } else {
+    batches.push(Object.assign({ id: uid(), createdAt: new Date().toISOString() }, data));
+  }
+  persistBatches();
+  editingId = null;
+  $('#batchFormCard').hidden = true;
+  renderBatches();
+});
+
+$('#exportBtn').addEventListener('click', () => {
+  const payload = {
+    app: 'fermentation-tracker',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data: { batches, tarePresets, customIngredients }
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'fermentation-tracker-backup-' + todayISO() + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+$('#importBtn').addEventListener('click', () => $('#importFile').click());
+$('#importFile').addEventListener('change', ev => {
+  const file = ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const data = parsed && parsed.data ? parsed.data : parsed;
+      if (!data || !Array.isArray(data.batches)) throw new Error('formato non valido');
+      if (!confirm('Importare il backup? I dati attuali (lotti, preset, ingredienti) verranno sostituiti.')) return;
+      batches = data.batches.filter(b => b && typeof b.name === 'string').map(b => Object.assign({ id: uid(), status: 'attivo', method: 'mash' }, b));
+      tarePresets = Array.isArray(data.tarePresets) && data.tarePresets.length ? data.tarePresets.map(Number).filter(n => Number.isFinite(n) && n >= 0) : [160];
+      if (!tarePresets.length) tarePresets = [160];
+      customIngredients = Array.isArray(data.customIngredients) ? data.customIngredients.filter(c => c && typeof c.name === 'string') : [];
+      persistBatches();
+      persistTare();
+      persistCustoms();
+      renderTarePresets();
+      refreshVarietySelects();
+      computeSHU();
+      computeBottling();
+      renderBatches();
+      alert('Backup importato correttamente.');
+    } catch (e) {
+      alert('File non valido: seleziona un backup JSON esportato da questa app.');
+    }
+  };
+  reader.readAsText(file);
+});
+
+renderTarePresets();
+addShuRow();
+computeCalc();
+computeBottling();
+renderBatches();
+$('#fStartDate').value = todayISO();
+</script>
+</body>
+</html>
